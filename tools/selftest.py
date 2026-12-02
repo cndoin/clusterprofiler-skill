@@ -63,15 +63,26 @@ BLOCK = re.compile(r"```r\n(.*?)```", re.S)
 # 代码块前 markdown 文本里出现反面关键词 → 自动加 # cp_lint_skip
 NEGATIVE_HINT = re.compile(r"(BAD:|反面|错误[示例]|不要写|常见错|❌|wrong|anti-pattern)", re.I)
 
+# 子进程 stdio 两端钉死 UTF-8：本文件已按 utf-8 显式解码，但子进程的 stdout 编码由
+# 它自己的 PYTHONIOENCODING / locale 决定；不钉住的话，非 UTF-8 控制台上同样会出现
+# 解码失败 → r.stdout 为 None → 断言抛异常（.build/ 下两个脚本就是这样崩的）。
+CHILD_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+
+
+def _spawn(argv):
+    """统一入口：子进程输出 UTF-8，父进程按 UTF-8 容错解码。"""
+    return subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, encoding="utf-8", errors="replace",
+                          env=CHILD_ENV)
+
 
 def lint_json(path):
-    r = subprocess.run([PY, LINT, path, "--json"],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    out = r.stdout.decode("utf-8", "replace")
+    r = _spawn([PY, LINT, path, "--json"])
+    out = r.stdout
     try:
         return r.returncode, json.loads(out)
     except Exception:
-        return r.returncode, {"_raw": out, "_stderr": r.stderr.decode("utf-8", "replace")}
+        return r.returncode, {"_raw": out, "_stderr": r.stderr}
 
 
 def count_codes(items):
@@ -152,26 +163,22 @@ def check_docs(rep):
 
 def check_tools(rep):
     # cp_api：真实函数能查到
-    r = subprocess.run([PY, API, "enrichGO", "--json"],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    ok = r.returncode == 0 and "enrichGO" in r.stdout.decode("utf-8", "replace")
+    r = _spawn([PY, API, "enrichGO", "--json"])
+    ok = r.returncode == 0 and "enrichGO" in r.stdout
     rep.add("cp_api enrichGO", ok)
 
     # cp_api：幻觉函数必须非零退出
-    r = subprocess.run([PY, API, "enrichGOO", "--json"],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    r = _spawn([PY, API, "enrichGOO", "--json"])
     rep.add("cp_api rejects enrichGOO", r.returncode != 0,
             "exit=%d" % r.returncode)
 
     # cp_api：模糊搜索
-    r = subprocess.run([PY, API, "--search", "kegg", "--json"],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    r = _spawn([PY, API, "--search", "kegg", "--json"])
     rep.add("cp_api --search kegg", r.returncode == 0)
 
     # cp_plan：能给出流程
-    r = subprocess.run([PY, PLAN, "做 GO 富集", "--json"],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    out = r.stdout.decode("utf-8", "replace")
+    r = _spawn([PY, PLAN, "做 GO 富集", "--json"])
+    out = r.stdout
     steps = 0
     if r.returncode == 0:
         try:
@@ -183,9 +190,8 @@ def check_tools(rep):
     rep.add("cp_plan returns steps", steps > 0, "steps=%d" % steps)
 
     # cp_plan：列出全部流程
-    r = subprocess.run([PY, PLAN, "--list"],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    rep.add("cp_plan --list", r.returncode == 0 and "go-ora" in r.stdout.decode("utf-8", "replace"))
+    r = _spawn([PY, PLAN, "--list"])
+    rep.add("cp_plan --list", r.returncode == 0 and "go-ora" in r.stdout)
 
 
 def check_data(rep):
