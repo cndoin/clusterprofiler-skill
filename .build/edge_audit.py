@@ -22,12 +22,19 @@ from pathlib import Path
 results = []
 
 
+# 子进程 stdio 两端钉死 UTF-8（理由见 func_test.py）：父进程不指定 encoding 时按
+# 平台默认解码，子进程一旦按 UTF-8 输出，解码线程失败会让 r.stdout 变成 None，
+# 后面的 json.loads() / `in r.stdout` 就全崩。
+CHILD_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+
+
 def chk(name, ok, detail=''):
     results.append((name, ok, detail))
 
 
 def run(args):
-    return subprocess.run(args, capture_output=True, text=True)
+    return subprocess.run(args, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", env=CHILD_ENV)
 
 
 def wf(content, suffix='.R'):

@@ -26,6 +26,8 @@ PY = sys.executable
 
 passes = []
 fails = []
+skips = []
+
 
 def ok(name, cond, detail=""):
     if cond:
@@ -35,23 +37,57 @@ def ok(name, cond, detail=""):
         fails.append((name, detail))
         print(f"  [FAIL] {name}{(' — ' + detail) if detail else ''}")
 
+
+def skip(name, why):
+    """显式跳过：既不算 PASS 也不算 FAIL，并在汇总里单列。
+
+    跳过必须是响亮的——一个静默变成绿色的网络检查等于把检查删掉了。
+    """
+    skips.append((name, why))
+    print(f"  [SKIP] {name} — {why}")
+
+# 子进程 stdio 必须两端都钉死在 UTF-8，否则测试会在非 UTF-8 控制台上崩：
+#   父进程 `text=True` 不带 encoding 时按平台默认（简体中文 Windows 上是 GBK）解码，
+#   而子进程的 stdout 编码由它自己的 PYTHONIOENCODING / locale 决定。两边一旦不一致
+#   （例如按 CONTEXT 里的建议设了 PYTHONIOENCODING=utf-8），解码线程抛
+#   UnicodeDecodeError，subprocess 把 r.stdout 置成 None，随后每个 `in r.stdout`
+#   都变成 TypeError: argument of type 'NoneType' is not iterable。
+# 所以这里三件事一起做：子进程强制输出 UTF-8、父进程强制按 UTF-8 解码、
+# errors="replace" 保证再离谱的输出也只是替换字符而不会让整轮测试挂掉。
+# 只钉 PYTHONIOENCODING 而不是 PYTHONUTF8=1：前者只影响 stdio，不会改变被测工具
+# 读写文件的默认编码。
+CHILD_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+
+
 def run(args, **kw):
-    return subprocess.run([PY, *args], cwd=str(ROOT), capture_output=True, text=True, **kw)
+    kw.setdefault("capture_output", True)
+    kw.setdefault("text", True)
+    kw.setdefault("encoding", "utf-8")
+    kw.setdefault("errors", "replace")
+    kw.setdefault("env", CHILD_ENV)
+    return subprocess.run([PY, *args], cwd=str(ROOT), **kw)
 
 # T1: fetch_sources --check — 重试 3 次容忍瞬时网络问题
 # 实测：codeload HEAD 偶发 4xx（GitHub 限流），单次跑 ~10% 概率 fail 在不同包上，
 # 重试就能过。要测的是**代码正确性**，不是网络稳定性。
-attempts = []
-for i in range(3):
-    r = run(["tools/etl/fetch_sources.py", "--check"])
-    attempts.append(r)
-    if r.returncode == 0 and "38 / 38" in r.stdout:
-        break
-    time.sleep(2)
-last = attempts[-1]
-ok("T1 fetch_sources --check 38/38 可达（3 次重试内）",
-   last.returncode == 0 and "38 / 38" in last.stdout,
-   f"rc={last.returncode}, last_line={last.stdout.strip().splitlines()[-1] if last.stdout else ''}")
+# CI 上 GitHub runner 出网受限/限流时这条会红，但它验证的是网络而不是本仓库的代码。
+# 允许用 CP_SKIP_NETWORK=1 显式跳过**这一条**（不是整个文件），且跳过后会在汇总里
+# 单独列出 [SKIP] 计数与原因 —— 绝不静默变成 PASS。
+if os.environ.get("CP_SKIP_NETWORK") == "1":
+    skip("T1 fetch_sources --check 38/38 可达（3 次重试内）",
+         "CP_SKIP_NETWORK=1：网络检查在 CI 上按需跳过，不代表已通过")
+else:
+    attempts = []
+    for i in range(3):
+        r = run(["tools/etl/fetch_sources.py", "--check"])
+        attempts.append(r)
+        if r.returncode == 0 and "38 / 38" in r.stdout:
+            break
+        time.sleep(2)
+    last = attempts[-1]
+    ok("T1 fetch_sources --check 38/38 可达（3 次重试内）",
+       last.returncode == 0 and "38 / 38" in last.stdout,
+       f"rc={last.returncode}, last_line={last.stdout.strip().splitlines()[-1] if last.stdout else ''}")
 
 # T2: build_api 输出自洽性 — 没有 --stats 标志；直接读 whitelist.json
 wl_path = ROOT / "tools" / "whitelist.json"
@@ -167,7 +203,14 @@ ok("T16 rebuild.py --help",
    f"rc={r.returncode}")
 
 print()
-print(f"===== 功能测试: {len(passes)}/{len(passes)+len(fails)} 通过 =====")
+summary = f"===== 功能测试: {len(passes)}/{len(passes)+len(fails)} 通过 ====="
+if skips:
+    summary += f"  ({len(skips)} 项跳过)"
+print(summary)
+if skips:
+    print("SKIPPED:")
+    for n, why in skips:
+        print(f"  - {n}: {why}")
 if fails:
     print("FAILED:")
     for n, d in fails:

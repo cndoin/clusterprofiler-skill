@@ -17,13 +17,16 @@
     - 幻觉 pkg::
     - 没匹配 export 的 S3 generic
 """
-import subprocess, sys, json
+import os, subprocess, sys, json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 FIX_DIR = ROOT / ".build" / "stress_fixtures"
 FIX_DIR.mkdir(parents=True, exist_ok=True)
+
+# 子进程 stdio 两端钉死 UTF-8（理由见 func_test.py）。
+CHILD_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
 
 # (filename, content, expected_rc, label)
 cases = [
@@ -68,7 +71,8 @@ for name, content, expected_rc, label in cases:
     p = FIX_DIR / name
     p.write_text(content, encoding="utf-8")
     r = subprocess.run([PY, "tools/cp_lint.py", str(p)], cwd=str(ROOT),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", env=CHILD_ENV)
     got_rc = r.returncode
     ok = got_rc == expected_rc
     line = f"  [{'PASS' if ok else 'FAIL'}] {name}  rc={got_rc} (期望 {expected_rc})  — {label}"

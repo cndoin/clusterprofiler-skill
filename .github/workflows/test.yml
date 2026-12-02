@@ -1,0 +1,65 @@
+name: tests
+
+# 仓库里的三个测试脚本都只依赖 Python 标准库，唯一的外部依赖是 T1 的
+# codeload.github.com（网络）。所以这里没有缓存、没有依赖安装步骤。
+#
+# 为什么值得跑三平台：.build/ 下的测试曾经在 Windows 上整体崩掉——`text=True`
+# 不带 `encoding=` 时按平台默认解码，子进程输出与父进程解码一旦不一致，
+# `r.stdout` 变成 None，随后每个 `in r.stdout` 都抛 TypeError。单平台 CI
+# 抓不到这类问题，多平台矩阵才是它的证明。
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      # 不要 fail-fast：一个平台红了也想知道另外两个的结果，
+      # 平台相关 bug 的诊断价值恰恰在于"哪个平台红、哪个绿"。
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # 输出编码钉死 UTF-8：测试脚本自己也钉了，这里再钉一层是为了让 CI 日志
+      # 里的中文可读，并且在有人改动测试脚本时依然正确。
+      - name: Show interpreter
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python -c "import sys, locale; print(sys.version); print('preferred =', locale.getpreferredencoding(False))"
+
+      # 1) 一键自检（fixtures 回归 / 文档代码块 / 工具冒烟 / 数据完整性）
+      - name: selftest
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tools/selftest.py
+
+      # 2) 稳定性压测：并发 + 大输入 + 边界
+      - name: stability
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python .build/stability_test.py
+
+      # 3) 功能端到端。T1 走 codeload.github.com，在共享 runner 上可能被限流。
+      #    只跳过 T1 这一条检查（脚本内的 CP_SKIP_NETWORK），其余 26 条照常跑，
+      #    跳过会以 [SKIP] 计入汇总，不会静默变成通过。
+      - name: functional
+        env:
+          PYTHONIOENCODING: utf-8
+          CP_SKIP_NETWORK: "1"
+        run: python .build/func_test.py
