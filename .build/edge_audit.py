@@ -319,3 +319,5 @@ for name, ok, detail in results:
     print(s.rstrip())
 print('=' * 72)
 print(f'  TOTAL: {total - failed}/{total}  ({failed} failed)')
+# This is an executable audit: a red report must also fail automation.
+raise SystemExit(1 if failed else 0)

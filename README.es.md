@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/clusterprofiler-skill.svg" alt="Flujo de trabajo del skill" width="900"></p>
 
-**38 paquetes · 6.137 claves de API · herramientas Python sin conexión · 19/19 comprobaciones superadas**
+**38 paquetes · 6.137 claves de API · herramientas Python sin conexión · 22/22 comprobaciones superadas**
 
 Skill multiplataforma para agentes de IA que ayuda a escribir, revisar, planificar y ejecutar análisis con el ecosistema bioinformático de YuLab-SMU. El índice de API se genera a partir de los `NAMESPACE` y las firmas del código R original. `cp_lint.py` revisa los scripts antes de entregarlos.
 
@@ -24,7 +24,7 @@ python3 tools/cp_lint.py analysis.R --json
 
 En Windows, usa `python` si no existe `python3`. Las herramientas Python solo usan la biblioteca estándar; para ejecutar análisis se necesita R y los paquetes Bioconductor/CRAN correspondientes. Consulta la [guía de instalación](INSTALL.md).
 
-La autocomprobación incluye 9 fixtures R, 44 bloques de código de documentación, pruebas rápidas de herramientas e integridad del índice: **19/19 superadas**. R no estaba instalado en el entorno de validación, así que no se ejecutaron análisis R reales.
+La autocomprobación incluye 12 fixtures R, 44 bloques de código de documentación, pruebas rápidas de herramientas e integridad del índice: **22/22 superadas**. R no estaba instalado en el entorno de validación, así que no se ejecutaron análisis R reales.
 
 ## Documentación
 

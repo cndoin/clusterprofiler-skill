@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/clusterprofiler-skill.svg" alt="Flux de travail du skill" width="900"></p>
 
-**38 packages · 6 137 clés d’API · outils Python hors ligne · 19/19 vérifications réussies**
+**38 packages · 6 137 clés d’API · outils Python hors ligne · 22/22 vérifications réussies**
 
 Ce skill multi-agent aide à écrire, vérifier, planifier et exécuter des analyses avec l’écosystème bioinformatique R de YuLab-SMU. L’index d’API est généré à partir des `NAMESPACE` et des signatures du code R amont. `cp_lint.py` vérifie les scripts avant leur livraison.
 
@@ -24,7 +24,7 @@ python3 tools/cp_lint.py analysis.R --json
 
 Sous Windows, utilisez `python` si `python3` est indisponible. Les outils Python utilisent uniquement la bibliothèque standard ; l’exécution d’analyses nécessite R et les packages Bioconductor/CRAN concernés. Consultez le [guide d’installation](INSTALL.md).
 
-L’autotest comprend 9 fixtures R, 44 blocs de code documentaire, des tests rapides des outils et des contrôles d’intégrité de l’index : **19/19 réussis**. R n’était pas installé dans l’environnement de validation ; aucune analyse R réelle n’a donc été exécutée.
+L’autotest comprend 12 fixtures R, 44 blocs de code documentaire, des tests rapides des outils et des contrôles d’intégrité de l’index : **22/22 réussis**. R n’était pas installé dans l’environnement de validation ; aucune analyse R réelle n’a donc été exécutée.
 
 ## Documentation
 

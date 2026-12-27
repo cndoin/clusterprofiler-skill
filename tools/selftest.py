@@ -57,6 +57,10 @@ EXPECT = {
     "fail_hallu_func.R":    (1, {"unknown-function": 1}),
     # 真实函数 + 幻觉参数 → 必须拦下
     "fail_hallu_arg.R":     (1, {"unknown-arg": 1}),
+    # 显式命名空间不能借用其他包的同名导出，也不能被本地函数定义绕过。
+    "fail_qualified_wrong_package.R": (1, {"unknown-function": 2, "unknown-arg": 1}),
+    "fail_qualified_local_shadow.R":  (1, {"unknown-function": 1, "unknown-arg": 1}),
+    "pass_qualified_known.R":         (0, {}),
 }
 
 BLOCK = re.compile(r"```r\n(.*?)```", re.S)
