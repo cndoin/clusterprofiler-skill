@@ -2,7 +2,7 @@
 
 <p align="center"><img src="docs/clusterprofiler-skill.svg" alt="스킬 워크플로" width="900"></p>
 
-**38개 패키지 · API 허용 목록 6,137개 키 · 오프라인 Python 도구 · 자체 점검 19/19 통과**
+**38개 패키지 · API 허용 목록 6,137개 키 · 오프라인 Python 도구 · 자체 점검 22/22 통과**
 
 AI 에이전트가 YuLab-SMU 생물정보학 R 생태계에서 분석을 작성하고, 검사하고, 계획하고, 실행하도록 돕는 교차 에이전트 스킬입니다. API 색인은 업스트림 `NAMESPACE`와 R 소스의 시그니처에서 생성되며, `cp_lint.py`가 R 스크립트를 전달하기 전에 검사합니다.
 
@@ -24,7 +24,7 @@ python3 tools/cp_lint.py analysis.R --json
 
 Windows에서 `python3`를 찾을 수 없으면 `python`을 사용하세요. Python 도구는 표준 라이브러리만 사용합니다. 실제 분석 실행에는 R과 관련 Bioconductor/CRAN 패키지가 필요합니다. [설치 안내](INSTALL.md)를 참고하세요.
 
-자체 점검은 R 회귀 fixture 9개, 문서 코드 블록 44개, 도구 스모크 점검, API 색인 무결성을 확인하며 **19/19 통과**입니다. 검증 환경에 R이 설치되지 않아 실제 R 분석은 실행하지 않았습니다.
+자체 점검은 R 회귀 fixture 12개, 문서 코드 블록 44개, 도구 스모크 점검, API 색인 무결성을 확인하며 **22/22 통과**입니다. 검증 환경에 R이 설치되지 않아 실제 R 분석은 실행하지 않았습니다.
 
 ## 문서
 

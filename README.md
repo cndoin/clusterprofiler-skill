@@ -10,7 +10,7 @@
 
 > A cross-agent skill for writing, checking, planning, and running analyses across the YuLab-SMU R bioinformatics ecosystem.
 
-**38 packages · 6,137 allowlist keys · offline Python tools · 19/19 self-checks passing**
+**38 packages · 6,137 allowlist keys · offline Python tools · 22/22 self-checks passing**
 
 This skill helps AI agents use real package APIs instead of inventing function names or arguments. Its API index is generated from upstream `NAMESPACE` and R source signatures, and `cp_lint.py` checks R scripts before delivery.
 
@@ -49,7 +49,7 @@ On Windows, use `python` if `python3` is not available. The Python tools need on
 
 ## Verified status
 
-The bundled self-check passes **19/19 checks**: 9 R fixtures, 44 documentation code blocks, tool smoke checks, and API-index integrity checks. Python source compilation also succeeds. R is optional and was not available in the validation environment, so actual R analyses were not executed here.
+The bundled self-check passes **22/22 checks**: 12 R fixtures, 44 documentation code blocks, tool smoke checks, and API-index integrity checks. Python source compilation also succeeds. R is optional and was not available in the validation environment, so actual R analyses were not executed here.
 
 ```bash
 python3 tools/selftest.py

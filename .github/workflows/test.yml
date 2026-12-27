@@ -1,6 +1,6 @@
 name: tests
 
-# 仓库里的三个测试脚本都只依赖 Python 标准库，唯一的外部依赖是 T1 的
+# 仓库里的测试脚本都只依赖 Python 标准库，唯一的外部依赖是 T1 的
 # codeload.github.com（网络）。所以这里没有缓存、没有依赖安装步骤。
 #
 # 为什么值得跑三平台：.build/ 下的测试曾经在 Windows 上整体崩掉——`text=True`
@@ -63,3 +63,10 @@ jobs:
           PYTHONIOENCODING: utf-8
           CP_SKIP_NETWORK: "1"
         run: python .build/func_test.py
+
+      # 4) 边缘审计必须同时检查报告与退出码。包文档名按规范大小写匹配，
+      #    不依赖宿主文件系统是否区分大小写。
+      - name: edge audit
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python .build/edge_audit.py

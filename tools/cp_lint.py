@@ -124,9 +124,13 @@ def scan_calls(code):
     cur_line = 1
 
     def flush_ident():
-        nonlocal cur
+        nonlocal cur, last_ns
         v = cur
         cur = ""
+        # A namespace belongs to the immediately following symbol only;
+        # a symbol reference that is not called must not taint later calls.
+        if v:
+            last_ns = None
         return v
 
     while i < n:
@@ -135,7 +139,7 @@ def scan_calls(code):
             cur_line += 1
             # 换行处要 flush 当前 ident，否则下一行的 ident 会被串进上一行
             # 例：'deg\$log2fc\nnames' → 'log2fcnames' 误识别
-            cur = ""
+            flush_ident()
             i += 1
             continue
         if IDENT_START.match(ch) and (not cur or True):
@@ -154,13 +158,14 @@ def scan_calls(code):
                 i = j
                 continue
         if ch == "(":
+            pkg = last_ns
             name = flush_ident()
             if name in R_KEYWORDS or name == "":
                 stack.append({"kind": "paren", "name": "", "line": cur_line,
                               "args": [], "pkg": None, "seg": i + 1})
             else:
                 stack.append({"kind": "call", "name": name, "line": cur_line,
-                              "args": [], "pkg": last_ns, "seg": i + 1})
+                              "args": [], "pkg": pkg, "seg": i + 1})
             last_ns = None
             i += 1
             continue
@@ -179,6 +184,7 @@ def scan_calls(code):
             i += 1
             continue
         if ch == "," and stack:
+            flush_ident()
             fr = stack[-1]
             fr["seg"] = i + 1
             i += 1
@@ -202,6 +208,8 @@ def scan_calls(code):
                     vm = re.match(r"([A-Za-z._][A-Za-z0-9._]*)", code[j:])
                     val = vm.group(1) if vm else None
                     fr["args"].append([m.group(1), cur_line, val])
+            else:
+                flush_ident()
             i += 1
             continue
         if ch == ":" and i + 1 < n and code[i + 1] == ":":
@@ -330,14 +338,15 @@ def lint(path, wl, allow_unknown=False):
     for name, line, args, pkg in calls:
         if not name:
             continue
-        if name in user_defs:
+        if pkg is None and name in user_defs:
             continue
         if pkg is not None:
-            # `pkg::fn` 限定调用：先按限定名查，再回退到短名
+            # 显式命名空间必须匹配该包的导出/re-export 清单。
+            # 回退短名会把其他包的同名函数误判为真实 API。
             if pkg not in eco_pkgs:
                 continue
             label = pkg + "::" + name
-            sym = symbols.get(label) or symbols.get(name)
+            sym = symbols.get(label)
         else:
             if name in BASE_R or name in KNOWN_3RD:
                 continue
@@ -348,7 +357,12 @@ def lint(path, wl, allow_unknown=False):
             if label in seen_unknown:
                 continue
             seen_unknown.add(label)
-            tip = suggest(name, symbols.keys())
+            if pkg is not None:
+                alternatives = sorted(k for k in symbols if k.endswith("::" + name))
+                tip = ("同名导出见：%s" % ", ".join("`%s`" % k for k in alternatives[:3])
+                       if alternatives else suggest(label, symbols.keys()))
+            else:
+                tip = suggest(name, symbols.keys())
             item = {"line": line, "code": "unknown-function", "name": name,
                     "msg": "`%s()` 不在 clusterProfiler 生态的导出 / re-export 清单里"
                           % label}
